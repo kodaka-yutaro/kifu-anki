@@ -45,10 +45,19 @@ function localBooks() {
   return data.books;
 }
 const localProblems = () => problems ? problems.load() : [];
-function setLocalData(books, collections) {
+const validFolders = list => Array.isArray(list) && list.every(name => typeof name === "string");
+// ファイル画面のフォルダ一覧（棋譜側は book.folder にフォルダ名を持つ）
+function localFolders() {
+  const data = readJSON(STORE_KEY);
+  return data && validFolders(data.folders) ? data.folders : [];
+}
+const mergeFolders = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+function setLocalData(books, collections, folders = null) {
   const data = readJSON(STORE_KEY) || {};
   const previous = localStorage.getItem(STORE_KEY);
-  if (!writeJSON(STORE_KEY, { ...data, books, current: Math.min(data.current || 0, Math.max(books.length - 1, 0)) })) throw new Error("local-storage");
+  const next = { ...data, books, current: Math.min(data.current || 0, Math.max(books.length - 1, 0)) };
+  if (folders !== null) next.folders = folders;
+  if (!writeJSON(STORE_KEY, next)) throw new Error("local-storage");
   if (problems && collections !== null && !problems.save(collections, { notify: false })) {
     if (previous === null) localStorage.removeItem(STORE_KEY);
     else localStorage.setItem(STORE_KEY, previous);
@@ -76,13 +85,16 @@ function mergeBooks(base, extra) {
   const out = base.slice();
   for (const b of extra) {
     const same = out.find(x => x.title === b.title && handicap(x.root) === handicap(b.root));
-    if (same) mergeTree(same.root, b.root); else out.push(b);
+    if (same) {
+      mergeTree(same.root, b.root);
+      if (!same.folder && b.folder) same.folder = b.folder;
+    } else out.push(b);
   }
   return out;
 }
 
 const active = (uid, token) => user && user.uid === uid && session === token;
-const snapshot = () => ({ books: localBooks(), problemCollections: localProblems() });
+const snapshot = () => ({ books: localBooks(), problemCollections: localProblems(), folders: localFolders() });
 const changedSince = before => JSON.stringify(snapshot()) !== before;
 function markPending() {
   const current = meta();
@@ -103,7 +115,12 @@ async function fetchRemote(uid) {
     problemCollections = JSON.parse(data.problemCollections);
     if (!problems.validateCollections(problemCollections)) throw new Error("remote-problems");
   }
-  return { books, problemCollections };
+  let folders = null;
+  if (data.folders !== undefined) {
+    folders = JSON.parse(data.folders);
+    if (!validFolders(folders)) throw new Error("remote-folders");
+  }
+  return { books, problemCollections, folders };
 }
 async function push() {
   clearTimeout(timer);
@@ -122,7 +139,7 @@ async function push() {
   pushQueue = pushQueue.then(async () => {
     if (!active(uid, token)) return;
     try {
-      const payload = { books: JSON.stringify(saved.books), updatedAt: serverTimestamp() };
+      const payload = { books: JSON.stringify(saved.books), folders: JSON.stringify(saved.folders), updatedAt: serverTimestamp() };
       if (problems) payload.problemCollections = JSON.stringify(saved.problemCollections);
       await setDoc(doc(db, "users", uid), payload, { merge: true });
       if (!active(uid, token)) return;
@@ -163,7 +180,8 @@ async function onLogin() {
       if (!active(uid, token)) return;
       const collections = remote && remote.problemCollections !== null
         ? problems.mergeCollections(remote.problemCollections, localProblems()) : localProblems();
-      setLocalData(remote ? mergeBooks(remote.books, localBooks()) : localBooks(), collections);
+      setLocalData(remote ? mergeBooks(remote.books, localBooks()) : localBooks(), collections,
+        mergeFolders(remote && remote.folders, localFolders()));
       markPending();
       loading = false;
       await push();
@@ -188,14 +206,19 @@ async function onLogin() {
         const books = seeded.books ? mergeBooks(remote.books, localBooks()) : remote.books;
         const collections = seeded.problemCollections && remote.problemCollections !== null
           ? problems.mergeCollections(remote.problemCollections, local) : remote.problemCollections;
+        // 古いサーバーデータにフォルダ一覧がなければ、端末のフォルダを残す
+        const folders = remote.folders === null ? localFolders()
+          : seeded.books ? mergeFolders(remote.folders, localFolders()) : remote.folders;
         if (JSON.stringify(books) !== JSON.stringify(localBooks()) ||
+          JSON.stringify(folders) !== JSON.stringify(localFolders()) ||
           (collections !== null && JSON.stringify(collections) !== JSON.stringify(local))) {
-          setLocalData(books, collections);
+          setLocalData(books, collections, folders);
         }
       }
       // 古いサーバーデータに問題集フィールドがなくても、端末の問題集は消さない。
       if (!remote || seeded.books || seeded.problemCollections ||
-        (problems && remote.problemCollections === null && local.length)) {
+        (problems && remote.problemCollections === null && local.length) ||
+        (remote.folders === null && localFolders().length)) {
         markPending();
         loading = false;
         await push();

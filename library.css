@@ -61,3 +61,27 @@
   .library .file-list .file-delete { margin-left:5px; flex-basis:36px; min-width:36px; }
   .file-panel-note { padding:11px 14px; font-size:.73rem; }
 }
+/* フォルダ */
+.folder-bar { display:flex; flex-wrap:wrap; gap:8px; padding:0 18px 14px; }
+.folder-chip { display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:5px 12px; border-radius:20px; font-size:.82rem; background:#fff; max-width:100%; }
+.folder-chip-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:14em; }
+.folder-chip-count { font-size:.72rem; color:var(--muted); background:#f7f4ee; padding:1px 7px; border-radius:20px; }
+.folder-chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+.folder-chip.active .folder-chip-count { background:rgba(255,255,255,.22); color:#fff; }
+.folder-chip.folder-add { border-style:dashed; color:var(--muted); }
+.folder-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:0 18px 14px; font-size:.82rem; color:var(--muted); }
+.folder-actions[hidden] { display:none; }
+.folder-actions span { margin-right:auto; overflow-wrap:anywhere; }
+.folder-actions button { min-height:32px; font-size:.78rem; padding:4px 10px; background:#fff; }
+.library .file-list .file-folder { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #e2d6c4; border-radius:4px; background:#fbf7ef; color:#7a6347; }
+.library .file-list .file-folder::before { content:"📁 "; }
+.library .file-list .file-move { align-self:center; flex:0 0 38px; min-width:38px; height:38px; margin-left:auto; padding:8px; border-color:transparent; background:transparent; border-radius:7px; filter:grayscale(.6); opacity:.75; }
+.library .file-list .file-move:hover { opacity:1; filter:none; border-color:#e2d6c4; background:#fbf7ef; }
+.library .file-list .file-move + .file-delete { margin-left:2px; }
+@media (max-width:600px) {
+  .folder-bar, .folder-actions { padding:0 14px 12px; }
+  .folder-actions span { flex-basis:100%; }
+  .folder-chip { font-size:.78rem; padding:4px 10px; min-height:32px; }
+  .library .file-list .file-move { flex-basis:36px; min-width:36px; }
+  .library .file-list .file-move + .file-delete { margin-left:0; }
+}

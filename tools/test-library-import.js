@@ -235,7 +235,7 @@ test("returning to files saves a pending comment and keeps navigation blocked un
 test("deleting both default files keeps the library empty when revisiting it and the board", () => {
   const data = new Map();
   const library = pageHarness("library", { data });
-  library.get("myBooks").children[0].querySelector("button").click();
+  library.get("myBooks").children[0].querySelector(".file-delete").click();
   library.get("myProblemCollections").children[0].querySelector("button").click();
   assert.deepEqual(books(library).books, []);
   assert.deepEqual(json(library.store.load()), []);
