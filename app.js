@@ -36,7 +36,10 @@ const prevTo = () => cur().move && cur().move.to;
 function save() {
   if (tutorialSession) return false;
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ books, current: books.indexOf(book) }));
+    // ファイル画面で作ったフォルダの一覧は、盤面では触らずにそのまま残す
+    let folders;
+    try { folders = (JSON.parse(localStorage.getItem(STORE_KEY)) || {}).folders; } catch (e) { folders = undefined; }
+    localStorage.setItem(STORE_KEY, JSON.stringify({ books, current: books.indexOf(book), ...(Array.isArray(folders) ? { folders } : {}) }));
   } catch (e) { return false; }
   if (window.onKifuSaved) window.onKifuSaved();   // ログイン中ならサーバーにも保存（sync.js）
   return true;

@@ -329,6 +329,43 @@ test("a failed remote read does not acknowledge seeds or overwrite newer remote 
   assert.deepEqual(json(nextPage.defaults.pending()), { books: false, problemCollections: false });
 });
 
+const foldersData = (books, folders) => new Map([
+  [BOOKS, JSON.stringify({ books, current: 0, folders })],
+  [PROBLEMS, JSON.stringify({ version: 1, collections: [] })],
+  [META, JSON.stringify({ uid: "user-a", pending: false })]
+]);
+const filed = (title, folder) => ({ ...book(title), folder });
+
+test("folders are uploaded with the kifu and an old remote document without folders keeps local folders", async () => {
+  const data = foldersData([filed("A", "矢倉")], ["矢倉", "空"]);
+  const h = setup({ data, read: async () => snap(remoteData([filed("A", "矢倉")], [])) });
+  h.auth("user-a"); await tick();
+  assert.deepEqual(JSON.parse(data.get(BOOKS)).folders, ["矢倉", "空"]);
+  assert.equal(h.writes.length, 1);
+  assert.deepEqual(JSON.parse(h.writes[0].value.folders), ["矢倉", "空"]);
+});
+
+test("remote folders replace local folders for an already synced account", async () => {
+  const data = foldersData([book("A")], ["古い"]);
+  const h = setup({ data, read: async () => snap({ ...remoteData([filed("A", "新しい")], []), folders: JSON.stringify(["新しい"]) }) });
+  h.auth("user-a"); await tick();
+  const saved = JSON.parse(data.get(BOOKS));
+  assert.deepEqual(saved.folders, ["新しい"]);
+  assert.equal(saved.books[0].folder, "新しい");
+  assert.equal(h.writes.length, 0);
+});
+
+test("first login merges folder lists from both sides", async () => {
+  const data = foldersData([filed("ローカル", "手元")], ["手元"]);
+  data.set(META, JSON.stringify({}));
+  const h = setup({ data, read: async () => snap({ ...remoteData([filed("サーバー", "雲")], []), folders: JSON.stringify(["雲"]) }) });
+  h.auth("user-a"); await tick();
+  const saved = JSON.parse(data.get(BOOKS));
+  assert.deepEqual(saved.folders, ["雲", "手元"]);
+  assert.deepEqual(saved.books.map(b => b.folder), ["雲", "手元"]);
+  assert.deepEqual(JSON.parse(h.writes[0].value.folders), ["雲", "手元"]);
+});
+
 (async () => {
   for (const { name, check } of tests) {
     await check();

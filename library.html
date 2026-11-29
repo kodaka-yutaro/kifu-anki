@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://kifu.kdking-tools.com/library.html">
 <link rel="stylesheet" href="style.css?v=12">
 <link rel="stylesheet" href="problems.css?v=1">
-<link rel="stylesheet" href="library.css?v=1">
+<link rel="stylesheet" href="library.css?v=2">
 </head>
 <body>
 <header class="site-header"><p class="site-name"><a href="index.html">棋譜暗記道場</a></p><div class="header-tools"><button id="btnAccount" class="round account" title="Google でログイン" hidden>👤</button></div></header>
@@ -26,9 +26,15 @@
     <h2 id="kifuFilesTitle">棋譜ファイル <span id="kifuFileCount" class="file-count">0件</span></h2>
     <button id="btnNewKifu" type="button">＋ 新規棋譜</button>
   </div>
+  <div class="folder-bar" id="kifuFolders" role="group" aria-label="フォルダで絞り込む"></div>
+  <div class="folder-actions" id="folderActions" hidden>
+    <span id="folderActionsName"></span>
+    <button id="btnRenameFolder" type="button">名前を変更</button>
+    <button id="btnDeleteFolder" type="button">フォルダを削除</button>
+  </div>
   <div class="file-columns" aria-hidden="true"><span>名前</span><span>内容</span></div>
   <ul class="book-list file-list" id="myBooks" aria-label="棋譜ファイル"></ul>
-  <p class="file-panel-note">KIF・KIFUファイルを複数まとめて読み込めます。</p>
+  <p class="file-panel-note">KIF・KIFUファイルを複数まとめて読み込めます。「＋ フォルダ」でフォルダを作り、各棋譜の「📁」で移動できます。</p>
 </section>
 
 <section class="file-panel" aria-labelledby="problemBooksTitle">
@@ -92,6 +98,34 @@
     </div>
   </form>
 </dialog>
+<dialog id="folderDialog" class="dialog problem-form-dialog" aria-labelledby="folderDialogTitle">
+  <h2 id="folderDialogTitle">フォルダを作成</h2>
+  <form id="folderForm">
+    <label for="folderName">フォルダ名</label>
+    <input id="folderName" type="text" required maxlength="40" autocomplete="off" placeholder="例：振り飛車">
+    <p id="folderError" class="form-error" role="alert"></p>
+    <div class="problem-form-actions">
+      <button id="btnCancelFolder" type="button">キャンセル</button>
+      <button id="folderSubmit" class="primary" type="submit">作成</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="moveDialog" class="dialog problem-form-dialog" aria-labelledby="moveDialogTitle">
+  <h2 id="moveDialogTitle">フォルダへ移動</h2>
+  <form id="moveForm">
+    <label for="moveFolderSelect" id="moveKifuName">移動先</label>
+    <select id="moveFolderSelect"></select>
+    <div id="moveNewFolderRow" hidden>
+      <label for="moveNewFolder">新しいフォルダ名</label>
+      <input id="moveNewFolder" type="text" maxlength="40" autocomplete="off" placeholder="例：振り飛車">
+    </div>
+    <p id="moveError" class="form-error" role="alert"></p>
+    <div class="problem-form-actions">
+      <button id="btnCancelMove" type="button">キャンセル</button>
+      <button class="primary" type="submit">移動</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="newProblemCollectionDialog" class="dialog problem-form-dialog" aria-labelledby="newProblemCollectionTitle">
   <h2 id="newProblemCollectionTitle">次の一手ブックを新規作成</h2>
   <form id="newProblemCollectionForm">
@@ -121,7 +155,7 @@
 <script src="shogi.js?v=6"></script>
 <script src="problems-store.js?v=1"></script>
 <script src="default-files.js?v=3"></script>
-<script src="library.js?v=8"></script>
-<script type="module" src="sync.js?v=5"></script>
+<script src="library.js?v=9"></script>
+<script type="module" src="sync.js?v=6"></script>
 </body>
 </html>
